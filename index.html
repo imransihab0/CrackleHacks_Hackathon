@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaflight: grow a plant on your city's real weather</title>
+  <meta name="description" content="Leaflight grows a simulated plant on 90 days of your city's real weather, then grows its twin in a warmer world, so you can watch what climate change does to plants.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 26C6 12 16 5 28 4c-1 12-8 22-22 22z' fill='%232f6b45'/><path d='M6 26L20 12' stroke='%23f4efe4' stroke-width='2'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 26C6 12 16 5 28 4c-1 12-8 22-22 22z" fill="currentColor"/><path d="M6 26L20 12" stroke="var(--paper)" stroke-width="2"/></svg>
+      <span>Leaflight</span>
+    </div>
+    <p class="tagline">Grow a plant on <em>your city's real weather</em>. Then grow its twin in a warmer world, and watch them side by side.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="Set up the experiment">
+      <div class="ctl ctl-place">
+        <h3><span class="num">1</span> Where</h3>
+        <div class="search">
+          <input id="q" type="search" placeholder="Search any city…" autocomplete="off" aria-label="Search for a city">
+          <button id="geo" type="button" title="Use my location">◎</button>
+          <ul id="results" class="results" hidden></ul>
+        </div>
+        <div class="chips" id="presets"></div>
+      </div>
+      <div class="ctl ctl-when">
+        <h3><span class="num">2</span> When</h3>
+        <div class="seg" id="windows" role="radiogroup" aria-label="Growing window"></div>
+        <p class="hint">90 days of measured weather from Open-Meteo.</p>
+      </div>
+      <div class="ctl ctl-species">
+        <h3><span class="num">3</span> What</h3>
+        <div class="species" id="species" role="radiogroup" aria-label="Species"></div>
+      </div>
+      <div class="ctl ctl-future">
+        <h3><span class="num">4</span> The warmer world</h3>
+        <label class="slider"><span>Warming</span><input id="warming" type="range" min="0" max="5" step="0.5" value="2.5"><output id="warmingOut">+2.5 °C</output></label>
+        <label class="slider"><span>Rainfall</span><input id="rain" type="range" min="-50" max="30" step="5" value="-15"><output id="rainOut">−15 %</output></label>
+        <label class="toggle"><input id="water" type="checkbox" checked><span>A gardener waters when the soil dries</span></label>
+      </div>
+    </section>
+
+    <div id="status" class="status" role="status"></div>
+
+    <p class="headline" id="headline" aria-live="polite"></p>
+
+    <section class="stage">
+      <figure class="pane pane-now">
+        <figcaption>
+          <span class="dot"></span><strong>Today's climate</strong>
+          <span class="where" id="whereNow"></span>
+        </figcaption>
+        <canvas id="cNow" aria-label="Simulated plant in today's climate"></canvas>
+        <div class="stats" id="sNow"></div>
+        <p class="diary" id="dNow"></p>
+      </figure>
+      <figure class="pane pane-future">
+        <figcaption>
+          <span class="dot"></span><strong>Warmer world</strong>
+          <span class="where" id="whereFuture"></span>
+        </figcaption>
+        <canvas id="cFuture" aria-label="Simulated plant in the warmer climate"></canvas>
+        <div class="stats" id="sFuture"></div>
+        <p class="diary" id="dFuture"></p>
+      </figure>
+    </section>
+
+    <section class="timeline" aria-label="Timeline">
+      <button id="play" type="button" class="play" aria-label="Play">▶</button>
+      <div class="scrub-wrap">
+        <input id="scrub" type="range" min="0" max="89" step="0.01" value="0" aria-label="Day">
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <div class="date"><span id="dayNum">Day 1</span><small id="dateStr"></small></div>
+      <select id="speed" aria-label="Speed">
+        <option value="3">3 days/s</option>
+        <option value="6" selected>6 days/s</option>
+        <option value="12">12 days/s</option>
+      </select>
+    </section>
+
+    <section class="charts">
+      <div class="chart-card">
+        <h4>Plant dry mass <small>grams</small></h4>
+        <canvas id="chMass"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Root-zone soil water <small>% full</small></h4>
+        <canvas id="chWater"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Daily high <small>°C · comfort band shaded</small></h4>
+        <canvas id="chTemp"></canvas>
+      </div>
+      <div class="legend"><span class="sw now"></span>Today's climate <span class="sw future"></span>Warmer world</div>
+    </section>
+
+    <section class="match">
+      <div class="match-head">
+        <h2>Which plant suits <span id="matchPlace">this place</span>?</h2>
+        <p>Every species grown on the same weather, scored against what it could do in ideal conditions. Click a row to watch it.</p>
+      </div>
+      <div id="matchTable" class="match-table"></div>
+    </section>
+
+    <section class="how">
+      <details>
+        <summary><h2>How Leaflight works</h2></summary>
+        <div class="how-grid">
+          <div>
+            <h4>Real weather in</h4>
+            <p>For any place on Earth, Leaflight pulls 90 days of measured daily weather from <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>: high and low temperature, rainfall, solar radiation and reference evapotranspiration (how strongly the air pulls water out of plants).</p>
+          </div>
+          <div>
+            <h4>A plant that has to earn its sugar</h4>
+            <p>Each day the leaves catch light (Beer–Lambert, <code>1 − e<sup>−k·LAI</sup></code>) and turn it into sugar at a species-specific efficiency. Temperature, water and light each scale that down. Respiration costs sugar too, doubling every 10 °C, which is why warm nights hurt.</p>
+          </div>
+          <div>
+            <h4>Water is a bucket</h4>
+            <p>Roots define how much soil the plant can drink from. Rain and the gardener fill it, transpiration and evaporation drain it. When water runs short, the plant wilts and sends sugar to its roots so they dig deeper. Real plants do this too.</p>
+          </div>
+          <div>
+            <h4>Extremes do damage</h4>
+            <p>Frost bursts leaf cells, heat waves scorch tissue, drought drains health, and soggy soil rots cactus roots. Health that reaches zero means death. Every one of these appears in the plant's diary.</p>
+          </div>
+          <div>
+            <h4>The warmer world</h4>
+            <p>The second plant gets the same days, shifted: every temperature is raised by the warming you choose, rainfall is scaled, and evaporative demand rises about 4 % per °C. Same sun, same seed. Only the climate differs.</p>
+          </div>
+          <div>
+            <h4>What you see is the model</h4>
+            <p>Nothing is a canned animation. Stem height comes from stem mass, leaf size from leaf area, root reach from root mass, colour from health, droop from water stress. Sunflower seeds sit in a golden-angle spiral.</p>
+          </div>
+        </div>
+        <p class="caveat">Leaflight is a teaching model. Its parameters are simplified from crop-physiology literature so that species compare plausibly, and it is not an agronomic forecast.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    Built for CrackleHacks 2026 · Weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · No tracking, no keys, runs entirely in your browser.
+  </footer>
+
+  <script src="js/species.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
