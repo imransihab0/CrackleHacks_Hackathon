@@ -77,8 +77,8 @@ and why drought makes plants grow roots instead of leaves. We also learned how t
 html5, css3, javascript, canvas, open-meteo-api, github-pages
 
 ## Links
-- Source code: <GitHub repo URL>
-- Live demo: <GitHub Pages URL>
+- Source code: https://github.com/imransihab0/CrackleHacks_Hackathon
+- Live demo: https://imransihab0.github.io/CrackleHacks_Hackathon/
 
 ## Project images
 `docs/screenshot-delhi.png`, `docs/screenshot-toronto-maize.png`, `docs/screenshot-phoenix-cactus.png`, `docs/screenshot-fullpage.png`

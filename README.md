@@ -2,6 +2,8 @@
 
 **Grow a plant on your city's real weather. Then grow its twin in a warmer world, and watch them side by side.**
 
+▶ **Live demo: https://imransihab0.github.io/CrackleHacks_Hackathon/**
+
 Leaflight is a browser-based plant-physiology simulator built for **CrackleHacks 2026** (theme: *Plants*).
 Pick any place on Earth and a 90-day growing window. Leaflight downloads the real measured weather for
 those days and grows a plant on it one day at a time: sunlight becomes sugar, sugar becomes leaves, stems and
